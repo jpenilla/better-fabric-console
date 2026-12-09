@@ -32,14 +32,18 @@ import com.mojang.brigadier.tree.RootCommandNode;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Function;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.SuggestionBox;
 import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.network.protocol.game.ClientboundCommandsPacket;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 import xyz.jpenilla.betterfabricconsole.BetterFabricConsole;
@@ -55,7 +59,8 @@ import xyz.jpenilla.betterfabricconsole.mixin.CommandBoxAccessor;
  *
  * <p>Like a client, the tree and the data used for suggestions (players, teams) are synced separately. The tree is
  * rebuilt when the server's tree is replaced ({@link #rebuildTreeSoon()}), and lazily when it may have changed
- * ({@link #invalidateTree()}); the data is refreshed when players or teams change ({@link #invalidateData()}).</p>
+ * ({@link #invalidateTree()}); the data is refreshed when players, teams, or the world spawn change
+ * ({@link #invalidateData()}).</p>
  */
 @NullMarked
 public final class ConsoleCommandView {
@@ -77,7 +82,7 @@ public final class ConsoleCommandView {
   private final AtomicBoolean dataRefreshScheduled = new AtomicBoolean();
   private volatile boolean treeStale;
   private volatile @Nullable Tree tree;
-  private volatile Data data = new Data(List.of(), List.of());
+  private volatile @Nullable Data data;
 
   public ConsoleCommandView(final MinecraftServer server) {
     this.server = server;
@@ -97,7 +102,8 @@ public final class ConsoleCommandView {
   }
 
   Data data() {
-    return this.data;
+    // Always set before the first tree is built, and the context reading it only exists once there is a tree.
+    return Objects.requireNonNull(this.data, "data");
   }
 
   /**
@@ -154,6 +160,9 @@ public final class ConsoleCommandView {
   private void rebuildTree() {
     // Cleared first, so an invalidation during the rebuild marks the new tree stale again.
     this.treeStale = false;
+    if (this.data == null) {
+      this.refreshData();
+    }
     final long start = System.nanoTime();
     final @Nullable ConsoleSuggestionContext serverContext = ConsoleSuggestionContext.create(this.server);
     if (serverContext == null) {
@@ -173,8 +182,6 @@ public final class ConsoleCommandView {
       this,
       serverContext.permissions(),
       serverContext.getPermissionContext(),
-      serverContext.level(),
-      serverContext.position(),
       serverContext.enabledFeatures(),
       serverContext.holderLookups(),
       Set.copyOf(this.server.levelKeys())
@@ -184,10 +191,17 @@ public final class ConsoleCommandView {
   }
 
   private void refreshData() {
+    final @Nullable CommandSourceStack source = this.server.createCommandSourceStack();
+    if (source == null) {
+      return;
+    }
     this.data = new Data(
       List.of(this.server.getPlayerNames()),
-      List.copyOf(this.server.getScoreboard().getTeamNames())
+      List.copyOf(this.server.getScoreboard().getTeamNames()),
+      source.getLevel(),
+      source.getPosition()
     );
+    BetterFabricConsole.LOGGER.debug("Refreshed console command data");
   }
 
   /**
@@ -243,11 +257,13 @@ public final class ConsoleCommandView {
   }
 
   /**
-   * Player and team names, synced separately from the tree like they are for clients.
+   * Data synced separately from the tree, like it is for clients.
    *
    * @param onlinePlayerNames online player names
    * @param teams             team names
+   * @param level             the console source's level (the world spawn's level)
+   * @param position          the console source's position (the world spawn)
    */
-  record Data(List<String> onlinePlayerNames, List<String> teams) {
+  record Data(List<String> onlinePlayerNames, List<String> teams, Level level, Vec3 position) {
   }
 }

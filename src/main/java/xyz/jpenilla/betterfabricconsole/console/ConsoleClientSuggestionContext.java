@@ -60,8 +60,6 @@ public final class ConsoleClientSuggestionContext implements SuggestionContext {
   private final ConsoleCommandView view;
   private final PermissionSet permissions;
   private final PermissionContext permissionContext;
-  private final Level level;
-  private final Vec3 position;
   private final FeatureFlagSet enabledFeatures;
   private final HolderLookup.Provider holderLookups;
   private final Set<ResourceKey<Level>> levels;
@@ -70,8 +68,6 @@ public final class ConsoleClientSuggestionContext implements SuggestionContext {
     final ConsoleCommandView view,
     final PermissionSet permissions,
     final PermissionContext permissionContext,
-    final Level level,
-    final Vec3 position,
     final FeatureFlagSet enabledFeatures,
     final HolderLookup.Provider holderLookups,
     final Set<ResourceKey<Level>> levels
@@ -79,8 +75,6 @@ public final class ConsoleClientSuggestionContext implements SuggestionContext {
     this.view = view;
     this.permissions = permissions;
     this.permissionContext = permissionContext;
-    this.level = level;
-    this.position = position;
     this.enabledFeatures = enabledFeatures;
     this.holderLookups = holderLookups;
     this.levels = levels;
@@ -127,7 +121,7 @@ public final class ConsoleClientSuggestionContext implements SuggestionContext {
    */
   @Override
   public Level level() {
-    return this.level;
+    return this.view.data().level();
   }
 
   @Override
@@ -142,7 +136,7 @@ public final class ConsoleClientSuggestionContext implements SuggestionContext {
 
   @Override
   public Vec3 position() {
-    return this.position;
+    return this.view.data().position();
   }
 
   @Override

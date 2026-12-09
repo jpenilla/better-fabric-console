@@ -30,8 +30,12 @@ import net.kyori.adventure.text.serializer.ansi.ANSIComponentSerializer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.dedicated.DedicatedServer;
+import net.minecraft.world.level.storage.LevelData;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import xyz.jpenilla.betterfabricconsole.BetterFabricConsole;
 
 @Mixin(MinecraftServer.class)
 abstract class MinecraftServerMixin {
@@ -46,5 +50,17 @@ abstract class MinecraftServerMixin {
     } else {
       return original.call(instance);
     }
+  }
+
+  /**
+   * Clients are sent the new world spawn when it changes; refresh the console's copy (its position and level) too.
+   * Injected on the changed path only (unchanged spawns skip straight to the return).
+   */
+  @Inject(
+    method = "setRespawnData",
+    at = @At(value = "INVOKE", target = "Lnet/minecraft/server/MinecraftServer;updateEffectiveRespawnData()V", shift = At.Shift.AFTER)
+  )
+  private void invalidateConsoleCommandData(final LevelData.RespawnData respawnData, final CallbackInfo ci) {
+    BetterFabricConsole.instance().invalidateConsoleCommandData();
   }
 }
