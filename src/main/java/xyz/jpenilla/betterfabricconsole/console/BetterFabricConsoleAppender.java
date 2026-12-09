@@ -38,6 +38,7 @@ import org.apache.logging.log4j.core.config.plugins.PluginFactory;
 import org.apache.logging.log4j.core.config.plugins.validation.constraints.Required;
 import org.apache.logging.log4j.core.layout.PatternLayout;
 import org.jline.reader.LineReader;
+import org.jline.terminal.Terminal;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 import xyz.jpenilla.betterfabricconsole.BetterFabricConsolePreLaunch;
@@ -66,17 +67,26 @@ final class BetterFabricConsoleAppender extends AbstractAppender {
 
   @Override
   public void append(final LogEvent event) {
-    if (this.lineReader.isReading()) {
-      this.lineReader.callWidget(LineReader.CLEAR);
-    }
+    final Terminal terminal = this.lineReader.getTerminal();
+    // Clearing the prompt, printing the log line, and redrawing the prompt are separate writes. Wrap them in a
+    // synchronized update (DEC mode 2026) so supporting terminals render them as one frame, instead of briefly
+    // showing the cleared prompt line. Terminals without support ignore the sequence.
+    terminal.beginSynchronizedUpdate();
+    try {
+      if (this.lineReader.isReading()) {
+        this.lineReader.callWidget(LineReader.CLEAR);
+      }
 
-    this.lineReader.getTerminal().writer().print(this.getLayout().toSerializable(event).toString());
+      terminal.writer().print(this.getLayout().toSerializable(event).toString());
 
-    if (this.lineReader.isReading()) {
-      this.lineReader.callWidget(LineReader.REDRAW_LINE);
-      this.lineReader.callWidget(LineReader.REDISPLAY);
+      if (this.lineReader.isReading()) {
+        this.lineReader.callWidget(LineReader.REDRAW_LINE);
+        this.lineReader.callWidget(LineReader.REDISPLAY);
+      }
+    } finally {
+      terminal.endSynchronizedUpdate();
+      terminal.writer().flush();
     }
-    this.lineReader.getTerminal().writer().flush();
   }
 
   @PluginFactory
