@@ -80,12 +80,12 @@ public final class ConsoleThread extends Thread {
         if (input.isEmpty()) {
           continue;
         }
-        this.server.handleConsoleInput(input, this.server.createCommandSourceStack());
+        this.server.handleConsoleInput(input);
         if (input.equals(STOP_COMMAND)) {
           break;
         }
       } catch (final EndOfFileException | UserInterruptException ex) {
-        this.server.handleConsoleInput(STOP_COMMAND, this.server.createCommandSourceStack());
+        this.server.handleConsoleInput(STOP_COMMAND);
         break;
       }
     }
@@ -99,12 +99,12 @@ public final class ConsoleThread extends Thread {
           if (input.isEmpty()) {
             continue;
           }
-          this.server.handleConsoleInput(input, this.server.createCommandSourceStack());
+          this.server.handleConsoleInput(input);
           if (input.equals(STOP_COMMAND)) {
             break;
           }
         } catch (final EndOfFileException | UserInterruptException ex) {
-          this.server.handleConsoleInput(STOP_COMMAND, this.server.createCommandSourceStack());
+          this.server.handleConsoleInput(STOP_COMMAND);
           break;
         }
       }
