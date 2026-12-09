@@ -42,19 +42,42 @@ import xyz.jpenilla.betterfabricconsole.configuration.Config;
 import xyz.jpenilla.betterfabricconsole.util.Util;
 
 @NullMarked
-public record MinecraftCommandHighlighter(
-  MinecraftServer server,
-  Config.StyleColor[] colors
-) implements Highlighter {
+public final class MinecraftCommandHighlighter implements Highlighter {
+  private final MinecraftServer server;
+  private final Config.StyleColor[] colors;
+  /*
+   * jline re-highlights the buffer on every redisplay, which includes every time a log line is printed above the
+   * prompt. Cache the last result so unchanged input isn't re-parsed (and command requirements re-checked) each time.
+   * Keyed on the suggestion box instance as well, since it is replaced when commands are reloaded.
+   */
+  private volatile @Nullable CachedHighlight cache;
+
+  public MinecraftCommandHighlighter(final MinecraftServer server, final Config.StyleColor[] colors) {
+    this.server = server;
+    this.colors = colors;
+  }
+
   @Override
   public AttributedString highlight(final LineReader reader, final String buffer) {
-    final AttributedStringBuilder builder = new AttributedStringBuilder();
+    final SuggestionBox suggestionBox = this.server.getCommands().suggestionBox();
+    final @Nullable CachedHighlight cached = this.cache;
+    if (cached != null && cached.suggestionBox() == suggestionBox && cached.buffer().equals(buffer)) {
+      return cached.highlighted();
+    }
+
     final StringReader stringReader = Util.prepareStringReader(buffer);
     final SuggestionBox.@Nullable Result result = ConsoleSuggestionContext.parse(this.server, stringReader);
     if (result == null) {
+      // Not cached: once a level is loaded, the same input should be highlighted properly.
       return new AttributedString(buffer);
     }
-    final ParseResults<SuggestionContext> results = result.parseResults();
+    final AttributedString highlighted = this.highlight(buffer, result.parseResults());
+    this.cache = new CachedHighlight(buffer, suggestionBox, highlighted);
+    return highlighted;
+  }
+
+  private AttributedString highlight(final String buffer, final ParseResults<SuggestionContext> results) {
+    final AttributedStringBuilder builder = new AttributedStringBuilder();
     int pos = 0;
     if (buffer.startsWith("/")) {
       builder.append("/", AttributedStyle.DEFAULT);
@@ -95,5 +118,8 @@ public record MinecraftCommandHighlighter(
 
   @Override
   public void setErrorIndex(final int errorIndex) {
+  }
+
+  private record CachedHighlight(String buffer, SuggestionBox suggestionBox, AttributedString highlighted) {
   }
 }
