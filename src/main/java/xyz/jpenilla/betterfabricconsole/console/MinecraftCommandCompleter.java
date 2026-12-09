@@ -31,6 +31,9 @@ import com.mojang.brigadier.suggestion.Suggestions;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import net.kyori.adventure.platform.modcommon.MinecraftServerAudiences;
 import net.kyori.adventure.text.serializer.ansi.ANSIComponentSerializer;
 import net.kyori.ansi.ColorLevel;
@@ -38,31 +41,34 @@ import net.minecraft.commands.SuggestionBox;
 import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
-import net.minecraft.server.MinecraftServer;
 import org.jline.reader.Candidate;
 import org.jline.reader.Completer;
 import org.jline.reader.LineReader;
 import org.jline.reader.ParsedLine;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
+import xyz.jpenilla.betterfabricconsole.BetterFabricConsole;
 import xyz.jpenilla.betterfabricconsole.util.Util;
 
 @NullMarked
-public record MinecraftCommandCompleter(MinecraftServer server, MinecraftServerAudiences audiences) implements Completer {
+public record MinecraftCommandCompleter(ConsoleCommandView view, MinecraftServerAudiences audiences) implements Completer {
   private static final ANSIComponentSerializer TOOLTIP_SERIALIZER = ANSIComponentSerializer.builder()
     .colorLevel(ColorLevel.compute())
     .build();
+  private static final long COMPLETION_TIMEOUT_SECONDS = 5;
 
   @Override
   public void complete(final LineReader reader, final ParsedLine line, final List<Candidate> candidates) {
     final StringReader stringReader = Util.prepareStringReader(line.line());
-    final SuggestionBox.@Nullable Result result = ConsoleSuggestionContext.parse(this.server, stringReader);
+    final SuggestionBox.@Nullable Result result = this.view.parse(stringReader);
     if (result == null) {
       return;
     }
     final ParseResults<SuggestionContext> results = result.parseResults();
-    final CompletableFuture<Suggestions> suggestionsFuture = result.computeSuggestions(line.cursor());
-    final Suggestions suggestions = suggestionsFuture.join();
+    final @Nullable Suggestions suggestions = awaitSuggestions(result.computeSuggestions(line.cursor()));
+    if (suggestions == null) {
+      return;
+    }
 
     final ParseContext parseContext = new ParseContext(line.line(), results.getContext().findSuggestionContext(line.cursor()).startPos);
     for (final Suggestion suggestion : suggestions.getList()) {
@@ -72,6 +78,26 @@ public record MinecraftCommandCompleter(MinecraftServer server, MinecraftServerA
       }
 
       candidates.add(this.toCandidate(suggestion, parseContext));
+    }
+  }
+
+  /**
+   * Most suggestions complete immediately from the console's snapshot; only those needing the server (server-only
+   * suggestion providers, objectives) wait on the server thread.
+   */
+  private static @Nullable Suggestions awaitSuggestions(final CompletableFuture<Suggestions> future) {
+    try {
+      return future.get(COMPLETION_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+    } catch (final TimeoutException e) {
+      future.cancel(false);
+      BetterFabricConsole.LOGGER.warn("Timed out computing command completions after {} seconds", COMPLETION_TIMEOUT_SECONDS);
+      return null;
+    } catch (final InterruptedException e) {
+      Thread.currentThread().interrupt();
+      return null;
+    } catch (final ExecutionException e) {
+      BetterFabricConsole.LOGGER.warn("Failed to compute command completions", e.getCause());
+      return null;
     }
   }
 

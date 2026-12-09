@@ -27,6 +27,7 @@ import com.mojang.logging.LogUtils;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.kyori.adventure.platform.modcommon.MinecraftServerAudiences;
 import net.minecraft.DefaultUncaughtExceptionHandler;
 import net.minecraft.server.dedicated.DedicatedServer;
@@ -35,6 +36,7 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import xyz.jpenilla.betterfabricconsole.command.ModCommands;
 import xyz.jpenilla.betterfabricconsole.configuration.Config;
+import xyz.jpenilla.betterfabricconsole.console.ConsoleCommandView;
 import xyz.jpenilla.betterfabricconsole.console.ConsoleState;
 import xyz.jpenilla.betterfabricconsole.console.ConsoleThread;
 import xyz.jpenilla.betterfabricconsole.console.MinecraftCommandCompleter;
@@ -45,23 +47,62 @@ import xyz.jpenilla.betterfabricconsole.console.MinecraftConsoleParser;
 public final class BetterFabricConsole implements ModInitializer {
   public static final Logger LOGGER = LogUtils.getLogger();
   private static @Nullable BetterFabricConsole INSTANCE;
+  private volatile @Nullable ConsoleCommandView consoleCommandView;
 
   @Override
   public void onInitialize() {
     INSTANCE = this;
     CommandRegistrationCallback.EVENT.register(ModCommands::register);
     ServerLifecycleEvents.SERVER_STARTING.register(server -> this.initConsoleThread((DedicatedServer) server));
+    // The console command view needs a level to build against, so the first build waits for the server to start.
+    ServerLifecycleEvents.SERVER_STARTED.register(server -> {
+      final @Nullable ConsoleCommandView view = this.consoleCommandView;
+      if (view != null) {
+        view.build();
+      }
+    });
+    // The server's command tree is replaced on reload; rebuild right away.
+    ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resourceManager, success) -> {
+      final @Nullable ConsoleCommandView view = this.consoleCommandView;
+      if (view != null) {
+        view.rebuildTreeSoon();
+      }
+    });
+    ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> this.invalidateConsoleCommandData());
+    ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> this.invalidateConsoleCommandData());
   }
 
   private void initConsoleThread(final DedicatedServer server) {
     final ConsoleState consoleState = BetterFabricConsolePreLaunch.instance().consoleState();
-    consoleState.completer().delegateTo(new MinecraftCommandCompleter(server, MinecraftServerAudiences.of(server)));
-    consoleState.highlighter().delegateTo(new MinecraftCommandHighlighter(server, this.config().highlightColors()));
-    consoleState.parser().delegateTo(new MinecraftConsoleParser(server));
+    final ConsoleCommandView view = new ConsoleCommandView(server);
+    this.consoleCommandView = view;
+    consoleState.completer().delegateTo(new MinecraftCommandCompleter(view, MinecraftServerAudiences.of(server)));
+    consoleState.highlighter().delegateTo(new MinecraftCommandHighlighter(view, this.config().highlightColors()));
+    consoleState.parser().delegateTo(new MinecraftConsoleParser(view));
     final ConsoleThread consoleThread = new ConsoleThread(server, consoleState.lineReader());
     consoleThread.setDaemon(true);
     consoleThread.setUncaughtExceptionHandler(new DefaultUncaughtExceptionHandler(LOGGER));
     consoleThread.start();
+  }
+
+  /**
+   * Marks the console's command tree as possibly out of date, if the console is running. It is rebuilt lazily.
+   */
+  public void invalidateConsoleCommandTree() {
+    final @Nullable ConsoleCommandView view = this.consoleCommandView;
+    if (view != null) {
+      view.invalidateTree();
+    }
+  }
+
+  /**
+   * Schedules a refresh of the player and team names used for console suggestions, if the console is running.
+   */
+  public void invalidateConsoleCommandData() {
+    final @Nullable ConsoleCommandView view = this.consoleCommandView;
+    if (view != null) {
+      view.invalidateData();
+    }
   }
 
   public Config config() {

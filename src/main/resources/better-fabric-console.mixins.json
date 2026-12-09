@@ -8,10 +8,13 @@
   "client": [
   ],
   "server": [
+    "CommandBoxAccessor",
+    "CommandsMixin",
     "DedicatedServerConsoleThreadMixin",
     "MinecraftServerAudiencesImplMixin",
     "MinecraftServerMixin",
-    "ServerGamePacketListenerImplMixin"
+    "ServerGamePacketListenerImplMixin",
+    "ServerScoreboardMixin"
   ],
   "injectors": {
     "defaultRequire": 1

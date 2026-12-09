@@ -54,7 +54,11 @@ import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 /**
- * {@link SuggestionContext} for the server console, modeled on vanilla's {@code ServerPlayerSuggestionContext}.
+ * Server-side {@link SuggestionContext} for the server console, modeled on vanilla's
+ * {@code ServerPlayerSuggestionContext}. Only use on the server thread: it reads live server state and is what command
+ * requirements and server-only suggestion providers run against.
+ *
+ * @see ConsoleClientSuggestionContext
  */
 @NullMarked
 public final class ConsoleSuggestionContext implements SuggestionContext {
@@ -69,18 +73,36 @@ public final class ConsoleSuggestionContext implements SuggestionContext {
   }
 
   /**
-   * Parses console input for suggestions and highlighting.
+   * Creates a context for the console.
+   *
+   * @param server server
+   * @return context, or {@code null} if the server cannot create a command source yet (no level loaded)
+   */
+  public static @Nullable ConsoleSuggestionContext create(final MinecraftServer server) {
+    final @Nullable CommandSourceStack source = server.createCommandSourceStack();
+    if (source == null) {
+      return null;
+    }
+    return new ConsoleSuggestionContext(server, source);
+  }
+
+  /**
+   * Parses console input against the server's full suggestion tree. Server thread only.
    *
    * @param server server
    * @param reader input reader
    * @return parse result, or {@code null} if the server cannot create a command source yet (no level loaded)
    */
   public static SuggestionBox.@Nullable Result parse(final MinecraftServer server, final StringReader reader) {
-    final @Nullable CommandSourceStack source = server.createCommandSourceStack();
-    if (source == null) {
+    final @Nullable ConsoleSuggestionContext context = create(server);
+    if (context == null) {
       return null;
     }
-    return server.getCommands().suggestionBox().parse(reader, new ConsoleSuggestionContext(server, source));
+    return server.getCommands().suggestionBox().parse(reader, context);
+  }
+
+  CommandSourceStack source() {
+    return this.source;
   }
 
   @Override

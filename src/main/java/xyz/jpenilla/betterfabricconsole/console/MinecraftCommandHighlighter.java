@@ -24,13 +24,11 @@
 package xyz.jpenilla.betterfabricconsole.console;
 
 import com.mojang.brigadier.ParseResults;
-import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.context.ParsedCommandNode;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import java.util.regex.Pattern;
 import net.minecraft.commands.SuggestionBox;
 import net.minecraft.commands.suggestions.SuggestionContext;
-import net.minecraft.server.MinecraftServer;
 import org.jline.reader.Highlighter;
 import org.jline.reader.LineReader;
 import org.jline.utils.AttributedString;
@@ -43,36 +41,35 @@ import xyz.jpenilla.betterfabricconsole.util.Util;
 
 @NullMarked
 public final class MinecraftCommandHighlighter implements Highlighter {
-  private final MinecraftServer server;
+  private final ConsoleCommandView view;
   private final Config.StyleColor[] colors;
   /*
    * jline re-highlights the buffer on every redisplay, which includes every time a log line is printed above the
-   * prompt. Cache the last result so unchanged input isn't re-parsed (and command requirements re-checked) each time.
-   * Keyed on the suggestion box instance as well, since it is replaced when commands are reloaded.
+   * prompt. Cache the last result so unchanged input isn't re-parsed each time.
+   * Keyed on the console's command tree as well, since it is replaced when the tree changes.
    */
   private volatile @Nullable CachedHighlight cache;
 
-  public MinecraftCommandHighlighter(final MinecraftServer server, final Config.StyleColor[] colors) {
-    this.server = server;
+  public MinecraftCommandHighlighter(final ConsoleCommandView view, final Config.StyleColor[] colors) {
+    this.view = view;
     this.colors = colors;
   }
 
   @Override
   public AttributedString highlight(final LineReader reader, final String buffer) {
-    final SuggestionBox suggestionBox = this.server.getCommands().suggestionBox();
+    final ConsoleCommandView.@Nullable Tree tree = this.view.tree();
+    if (tree == null) {
+      // Server still starting
+      return new AttributedString(buffer);
+    }
     final @Nullable CachedHighlight cached = this.cache;
-    if (cached != null && cached.suggestionBox() == suggestionBox && cached.buffer().equals(buffer)) {
+    if (cached != null && cached.tree() == tree && cached.buffer().equals(buffer)) {
       return cached.highlighted();
     }
 
-    final StringReader stringReader = Util.prepareStringReader(buffer);
-    final SuggestionBox.@Nullable Result result = ConsoleSuggestionContext.parse(this.server, stringReader);
-    if (result == null) {
-      // Not cached: once a level is loaded, the same input should be highlighted properly.
-      return new AttributedString(buffer);
-    }
+    final SuggestionBox.Result result = tree.parse(Util.prepareStringReader(buffer));
     final AttributedString highlighted = this.highlight(buffer, result.parseResults());
-    this.cache = new CachedHighlight(buffer, suggestionBox, highlighted);
+    this.cache = new CachedHighlight(buffer, tree, highlighted);
     return highlighted;
   }
 
@@ -120,6 +117,6 @@ public final class MinecraftCommandHighlighter implements Highlighter {
   public void setErrorIndex(final int errorIndex) {
   }
 
-  private record CachedHighlight(String buffer, SuggestionBox suggestionBox, AttributedString highlighted) {
+  private record CachedHighlight(String buffer, ConsoleCommandView.Tree tree, AttributedString highlighted) {
   }
 }

@@ -33,7 +33,6 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.commands.SuggestionBox;
 import net.minecraft.commands.suggestions.SuggestionContext;
-import net.minecraft.server.dedicated.DedicatedServer;
 import org.jline.reader.ParsedLine;
 import org.jline.reader.Parser;
 import org.jline.reader.SyntaxError;
@@ -42,12 +41,12 @@ import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 @NullMarked
-public record MinecraftConsoleParser(DedicatedServer server) implements Parser {
+public record MinecraftConsoleParser(ConsoleCommandView view) implements Parser {
   private static final Parser FALLBACK_PARSER = new DefaultParser();
 
   @Override
   public ParsedLine parse(final String line, final int cursor, final ParseContext context) throws SyntaxError {
-    final SuggestionBox.@Nullable Result result = ConsoleSuggestionContext.parse(this.server, new StringReader(line));
+    final SuggestionBox.@Nullable Result result = this.view.parse(new StringReader(line));
     if (result == null) {
       return FALLBACK_PARSER.parse(line, cursor, context);
     }
