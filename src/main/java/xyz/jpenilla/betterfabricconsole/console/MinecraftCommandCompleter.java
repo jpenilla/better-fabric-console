@@ -56,7 +56,10 @@ public record MinecraftCommandCompleter(MinecraftServer server, MinecraftServerA
   @Override
   public void complete(final LineReader reader, final ParsedLine line, final List<Candidate> candidates) {
     final StringReader stringReader = Util.prepareStringReader(line.line());
-    final SuggestionBox.Result result = ConsoleSuggestionContext.parse(this.server, stringReader);
+    final SuggestionBox.@Nullable Result result = ConsoleSuggestionContext.parse(this.server, stringReader);
+    if (result == null) {
+      return;
+    }
     final ParseResults<SuggestionContext> results = result.parseResults();
     final CompletableFuture<Suggestions> suggestionsFuture = result.computeSuggestions(line.cursor());
     final Suggestions suggestions = suggestionsFuture.join();

@@ -28,6 +28,7 @@ import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.context.ParsedCommandNode;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import java.util.regex.Pattern;
+import net.minecraft.commands.SuggestionBox;
 import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.server.MinecraftServer;
 import org.jline.reader.Highlighter;
@@ -36,6 +37,7 @@ import org.jline.utils.AttributedString;
 import org.jline.utils.AttributedStringBuilder;
 import org.jline.utils.AttributedStyle;
 import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 import xyz.jpenilla.betterfabricconsole.configuration.Config;
 import xyz.jpenilla.betterfabricconsole.util.Util;
 
@@ -48,7 +50,11 @@ public record MinecraftCommandHighlighter(
   public AttributedString highlight(final LineReader reader, final String buffer) {
     final AttributedStringBuilder builder = new AttributedStringBuilder();
     final StringReader stringReader = Util.prepareStringReader(buffer);
-    final ParseResults<SuggestionContext> results = ConsoleSuggestionContext.parse(this.server, stringReader).parseResults();
+    final SuggestionBox.@Nullable Result result = ConsoleSuggestionContext.parse(this.server, stringReader);
+    if (result == null) {
+      return new AttributedString(buffer);
+    }
+    final ParseResults<SuggestionContext> results = result.parseResults();
     int pos = 0;
     if (buffer.startsWith("/")) {
       builder.append("/", AttributedStyle.DEFAULT);

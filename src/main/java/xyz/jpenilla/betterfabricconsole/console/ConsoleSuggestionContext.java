@@ -62,14 +62,25 @@ public final class ConsoleSuggestionContext implements SuggestionContext {
   private final CommandSourceStack source;
   private final HolderLookup.Provider filteredProvider;
 
-  private ConsoleSuggestionContext(final MinecraftServer server) {
+  private ConsoleSuggestionContext(final MinecraftServer server, final CommandSourceStack source) {
     this.server = server;
-    this.source = server.createCommandSourceStack();
-    this.filteredProvider = server.reloadableRegistries().lookup().filterFeatures(this.source.enabledFeatures());
+    this.source = source;
+    this.filteredProvider = server.reloadableRegistries().lookup().filterFeatures(source.enabledFeatures());
   }
 
-  public static SuggestionBox.Result parse(final MinecraftServer server, final StringReader reader) {
-    return server.getCommands().suggestionBox().parse(reader, new ConsoleSuggestionContext(server));
+  /**
+   * Parses console input for suggestions and highlighting.
+   *
+   * @param server server
+   * @param reader input reader
+   * @return parse result, or {@code null} if the server cannot create a command source yet (no level loaded)
+   */
+  public static SuggestionBox.@Nullable Result parse(final MinecraftServer server, final StringReader reader) {
+    final @Nullable CommandSourceStack source = server.createCommandSourceStack();
+    if (source == null) {
+      return null;
+    }
+    return server.getCommands().suggestionBox().parse(reader, new ConsoleSuggestionContext(server, source));
   }
 
   @Override
