@@ -1,14 +1,14 @@
 [versions]
 indra = "4.1.0"
 mod-publish-plugin = "2.2.1"
-resource-factory-fabric-convention = "1.4.0"
+resource-factory-fabric-convention = "1.5.0"
 
 minecraft = "26.3"
-fabric-loader = "0.19.5"
-fabric-api = "0.162.0+26.3"
+fabric-loader = "0.20.1"
+fabric-api = "0.169.0+26.3"
 
 log4j = "2.26.1"
-jline = "4.4.8"
+jline = "4.7.1"
 adventure-platform-fabric = "7.2.0"
 configurate-hocon = "4.2.0"
 
