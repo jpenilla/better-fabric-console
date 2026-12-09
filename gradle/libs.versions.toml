@@ -9,7 +9,7 @@ fabric-api = "0.169.0+26.3"
 
 log4j = "2.26.1"
 jline = "4.7.1"
-adventure-platform-fabric = "7.2.0"
+adventure-platform-fabric = "7.3.0"
 configurate-hocon = "4.2.0"
 
 [plugins]
