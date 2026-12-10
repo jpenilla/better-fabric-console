@@ -8,7 +8,7 @@ fabric-loader = "0.20.1"
 fabric-api = "0.169.3+26.4"
 
 jline = "4.7.1"
-pearl = "0.0.1"
+pearl = "0.0.2"
 adventure-platform-fabric = "7.3.0"
 configurate-hocon = "4.2.0"
 
