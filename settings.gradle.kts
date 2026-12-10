@@ -1,19 +1,15 @@
 dependencyResolutionManagement {
   repositories {
-    mavenCentral()
-    maven("https://repo.jpenilla.xyz/snapshots/") {
-      mavenContent {
-        snapshotsOnly()
-        includeGroup("xyz.jpenilla")
-      }
+    mavenCentral {
+      mavenContent { releasesOnly() }
+    }
+    maven("https://repo.papermc.io/repository/maven-public/") {
+      mavenContent { includeGroup("io.papermc.pearl") }
     }
     maven("https://central.sonatype.com/repository/maven-snapshots/") {
       mavenContent { snapshotsOnly() }
     }
     maven("https://maven.fabricmc.net/")
-    maven("https://repo.papermc.io/repository/maven-public/") {
-      mavenContent { includeGroup("io.papermc.pearl") }
-    }
   }
   repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
 }
