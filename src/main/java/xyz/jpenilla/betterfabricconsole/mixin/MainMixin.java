@@ -21,14 +21,26 @@
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
  * SOFTWARE.
  */
-package xyz.jpenilla.betterfabricconsole.console;
+package xyz.jpenilla.betterfabricconsole.mixin;
 
-import org.jline.reader.LineReader;
+import net.minecraft.server.Main;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import xyz.jpenilla.betterfabricconsole.BetterFabricConsolePreLaunch;
 
-public record ConsoleState(
-  LineReader lineReader,
-  DelegatingCompleter completer,
-  DelegatingHighlighter highlighter,
-  DelegatingParser parser
-) {
+@Mixin(Main.class)
+abstract class MainMixin {
+  /**
+   * Removes Better Fabric Console's early shutdown hook as vanilla registers its own, which then stops logging and
+   * restores the terminal (see {@code VanillaShutdownHookMixin}).
+   */
+  @Inject(
+    method = "main",
+    at = @At(value = "INVOKE", target = "Ljava/lang/Runtime;addShutdownHook(Ljava/lang/Thread;)V", remap = false)
+  )
+  private static void handOverShutdownHook(final String[] args, final CallbackInfo ci) {
+    BetterFabricConsolePreLaunch.removeEarlyShutdownHook();
+  }
 }

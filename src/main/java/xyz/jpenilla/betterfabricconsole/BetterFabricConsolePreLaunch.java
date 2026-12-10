@@ -24,6 +24,7 @@
 package xyz.jpenilla.betterfabricconsole;
 
 import com.mojang.logging.LogUtils;
+import io.papermc.pearl.console.log4j.ConsoleShutdown;
 import java.io.IOException;
 import java.lang.reflect.Method;
 import java.nio.file.Files;
@@ -43,8 +44,6 @@ import org.spongepowered.configurate.CommentedConfigurationNode;
 import org.spongepowered.configurate.hocon.HoconConfigurationLoader;
 import xyz.jpenilla.betterfabricconsole.configuration.Config;
 import xyz.jpenilla.betterfabricconsole.configuration.Log4jConfigManager;
-import xyz.jpenilla.betterfabricconsole.console.ConsoleSetup;
-import xyz.jpenilla.betterfabricconsole.console.ConsoleState;
 
 import static java.util.Objects.requireNonNull;
 
@@ -52,15 +51,22 @@ import static java.util.Objects.requireNonNull;
 public final class BetterFabricConsolePreLaunch implements PreLaunchEntrypoint {
   private static final Logger LOGGER = LogUtils.getLogger();
   private static @Nullable BetterFabricConsolePreLaunch INSTANCE;
+  /**
+   * Stops logging and restores the terminal on exits before vanilla's shutdown hook is registered,
+   * which takes over from it (see {@code MainMixin}).
+   */
+  private static final Thread EARLY_SHUTDOWN_HOOK = new Thread(ConsoleShutdown::shutdown, "Better Fabric Console Shutdown");
 
   private @Nullable ModContainer modContainer;
   private @Nullable Config config;
   private @Nullable Log4jConfigManager log4jConfigManager;
-  private @Nullable ConsoleState consoleState;
 
   @Override
   public void onPreLaunch() {
     INSTANCE = this;
+    // Logging and the terminal are shut down at the end of the server's own shutdown hook, not by Log4j's and JLine's.
+    ConsoleShutdown.disableDefaultHooks();
+    Runtime.getRuntime().addShutdownHook(EARLY_SHUTDOWN_HOOK);
     try {
       loadPluginsFromClassLoader(BetterFabricConsolePreLaunch.class.getClassLoader());
     } catch (final ReflectiveOperationException e) {
@@ -72,7 +78,6 @@ public final class BetterFabricConsolePreLaunch implements PreLaunchEntrypoint {
     this.log4jConfigManager = new Log4jConfigManager(this.configDir(), this.modContainer());
     this.loadModConfig();
     final Path log4jConfigPath = this.log4jConfigManager.prepareConfig();
-    this.initConsole();
     Configurator.reconfigure(log4jConfigPath.toUri());
   }
 
@@ -138,13 +143,11 @@ public final class BetterFabricConsolePreLaunch implements PreLaunchEntrypoint {
     return requireNonNull(this.log4jConfigManager);
   }
 
-  public ConsoleState consoleState() {
-    return requireNonNull(this.consoleState);
-  }
-
-  private void initConsole() {
-    LOGGER.info("Initializing Better Fabric Console...");
-    this.consoleState = ConsoleSetup.init();
+  /**
+   * Removes the early shutdown hook, for vanilla's to take over.
+   */
+  public static void removeEarlyShutdownHook() {
+    Runtime.getRuntime().removeShutdownHook(EARLY_SHUTDOWN_HOOK);
   }
 
   @SuppressWarnings("unchecked")

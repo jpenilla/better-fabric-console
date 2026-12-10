@@ -23,30 +23,84 @@
  */
 package xyz.jpenilla.betterfabricconsole.console;
 
+import io.papermc.pearl.console.ConsoleKeys;
+import io.papermc.pearl.console.PearlConsole;
+import io.papermc.pearl.console.log4j.PearlConsoleAppender;
 import java.nio.file.Paths;
-import org.jline.keymap.KeyMap;
-import org.jline.reader.Binding;
+import net.minecraft.server.dedicated.DedicatedServer;
 import org.jline.reader.Completer;
 import org.jline.reader.Highlighter;
 import org.jline.reader.LineReader;
 import org.jline.reader.LineReaderBuilder;
-import org.jline.reader.Macro;
 import org.jline.reader.Parser;
 import org.jspecify.annotations.NullMarked;
+import xyz.jpenilla.betterfabricconsole.BetterFabricConsole;
 
+/**
+ * The server's console: runs each line entered as a command, unchanged, skipping empty lines.
+ * {@code ^C} discards the line being typed, or on an empty line stops the server, as {@code ^D} on an
+ * empty line does.
+ */
 @NullMarked
-public final class ConsoleSetup {
-  private ConsoleSetup() {
-  }
+public final class ServerConsole {
+  private static final String STOP_COMMAND = "stop";
 
-  private static LineReader buildLineReader(
+  private final DedicatedServer server;
+  private final PearlConsole console;
+
+  public ServerConsole(
+    final DedicatedServer server,
     final Completer completer,
     final Highlighter highlighter,
     final Parser parser
   ) {
-    System.setProperty("org.jline.reader.support.parsedline", "true"); // to hide a warning message about the parser not supporting
+    this.server = server;
+    this.console = PearlConsole.builder()
+      .logger(BetterFabricConsole.LOGGER)
+      .commands(this::runCommand)
+      .terminal(terminal -> terminal
+        .reader(builder -> buildReader(builder, completer, highlighter, parser))
+        .onInterrupt(line -> {
+          if (line.isEmpty()) {
+            this.stopServer();
+          }
+        })
+        .onEndOfFile(this::stopServer))
+      .build();
+  }
 
-    final LineReader lineReader = LineReaderBuilder.builder()
+  /**
+   * Prints log output to this console, then reads commands until the server stops.
+   */
+  public void run() {
+    PearlConsoleAppender.attach(this.console);
+    this.console.run();
+  }
+
+  /**
+   * Erases the prompt and stops running commands, before the server's shutdown log.
+   */
+  public void stopping() {
+    this.console.stopping();
+  }
+
+  private void runCommand(final String line) {
+    if (!line.isEmpty()) {
+      this.server.handleConsoleInput(line);
+    }
+  }
+
+  private void stopServer() {
+    this.server.handleConsoleInput(STOP_COMMAND);
+  }
+
+  private static LineReader buildReader(
+    final LineReaderBuilder builder,
+    final Completer completer,
+    final Highlighter highlighter,
+    final Parser parser
+  ) {
+    final LineReader lineReader = builder
       .appName("Dedicated Server")
       .variable(LineReader.HISTORY_FILE, Paths.get(".console_history"))
       .completer(completer)
@@ -58,27 +112,7 @@ public final class ConsoleSetup {
       .option(LineReader.Option.COMPLETE_IN_WORD, true)
       .build();
 
-    bindNumpadDigits(lineReader);
+    ConsoleKeys.bindKeypad(lineReader);
     return lineReader;
-  }
-
-  private static void bindNumpadDigits(final LineReader lineReader) {
-    final KeyMap<Binding> keys = lineReader.getKeyMaps().get(LineReader.MAIN);
-    for (int i = 0; i < 10; i++) {
-      keys.bind(new Macro(Integer.toString(i)), "\033O" + (char) ('p' + i));
-    }
-  }
-
-  public static ConsoleState init() {
-    final DelegatingCompleter delegatingCompleter = new DelegatingCompleter();
-    final DelegatingHighlighter delegatingHighlighter = new DelegatingHighlighter();
-    final DelegatingParser delegatingParser = new DelegatingParser();
-    final LineReader lineReader = buildLineReader(
-      delegatingCompleter,
-      delegatingHighlighter,
-      delegatingParser
-    );
-
-    return new ConsoleState(lineReader, delegatingCompleter, delegatingHighlighter, delegatingParser);
   }
 }

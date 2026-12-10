@@ -1,19 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<Configuration status="WARN">
+<Configuration status="WARN" shutdownHook="disable">
   <Appenders>
     <!-- Console output -->
-    <BetterFabricConsoleAppender name="Console">
-      <PatternLayout pattern="%highlight{[%d{HH:mm:ss} %level] [%t]: [%logger{1}]}{FATAL=red, ERROR=red, WARN=yellow, INFO=default, DEBUG=yellow, TRACE=blue} %paperMinecraftFormatting{%msg{nolookups}}%n"/>
-    </BetterFabricConsoleAppender>
+    <PearlConsole name="Console">
+      <PatternLayout pattern="%pearlHighlight{[%d{HH:mm:ss} %level] [%t]: [%logger{1}]} %pearlLegacyMinecraftFormatting{%msg{nolookups}}%n"/>
+    </PearlConsole>
 
     <!-- Server GUI console output -->
     <Queue name="ServerGuiConsole">
-      <PatternLayout pattern="[%d{HH:mm:ss} %level]: [%logger{1}] %stripAnsi{%msg{nolookups}}%n"/>
+      <PatternLayout pattern="[%d{HH:mm:ss} %level]: [%logger{1}] %pearlStripAnsi{%msg{nolookups}}%n"/>
     </Queue>
 
     <!-- Default log file handling -->
     <RollingRandomAccessFile name="File" fileName="logs/latest.log" filePattern="logs/%d{yyyy-MM-dd}-%i.log.gz">
-      <PatternLayout pattern="[%d{HH:mm:ss}] [%t/%level]: [%logger{1}] %stripAnsi{%msg{nolookups}}%n"/>
+      <PatternLayout pattern="[%d{HH:mm:ss}] [%t/%level]: [%logger{1}] %pearlStripAnsi{%msg{nolookups}}%n"/>
       <Policies>
         <TimeBasedTriggeringPolicy/>
         <OnStartupTriggeringPolicy/>
@@ -22,7 +22,7 @@
 
     <!-- Tracy log forwarding (debugging tool added by Vanilla) -->
     <Listener name="Tracy">
-      <PatternLayout pattern="(%F:%L): %stripAnsi{%msg{nolookups}}%n"/>
+      <PatternLayout pattern="(%F:%L): %pearlStripAnsi{%msg{nolookups}}%n"/>
     </Listener>
 
     <!-- Async appender - Don't block logging thread on slow appenders -->

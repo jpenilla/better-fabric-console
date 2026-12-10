@@ -11,10 +11,12 @@
     "CommandBoxAccessor",
     "CommandsMixin",
     "DedicatedServerConsoleThreadMixin",
+    "MainMixin",
     "MinecraftServerAudiencesImplMixin",
     "MinecraftServerMixin",
     "ServerGamePacketListenerImplMixin",
-    "ServerScoreboardMixin"
+    "ServerScoreboardMixin",
+    "VanillaShutdownHookMixin"
   ],
   "injectors": {
     "defaultRequire": 1
