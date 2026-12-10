@@ -57,8 +57,8 @@ import xyz.jpenilla.betterfabricconsole.mixin.CommandBoxAccessor;
  * The console thread then parses, highlights, and completes against that immutable snapshot, only going back to the
  * server thread for suggestions that need it, like a client does.</p>
  *
- * <p>Like a client, the tree and the data used for suggestions (players, teams) are synced separately. The tree is
- * rebuilt when the server's tree is replaced ({@link #rebuildTreeSoon()}), and lazily when it may have changed
+ * <p>Like a client, the tree and the data used for suggestions (players, teams, world spawn) are synced separately. The
+ * tree is rebuilt when the server's tree is replaced ({@link #rebuildTreeSoon()}), and lazily when it may have changed
  * ({@link #invalidateTree()}); the data is refreshed when players, teams, or the world spawn change
  * ({@link #invalidateData()}).</p>
  */
@@ -133,7 +133,8 @@ public final class ConsoleCommandView {
   }
 
   /**
-   * Schedules a refresh of player and team names on the server thread. Multiple calls before it runs are coalesced.
+   * Schedules a refresh of player names, team names, and world spawn on the server thread. Multiple calls before it
+   * runs are coalesced.
    */
   public void invalidateData() {
     this.scheduleOnce(this.dataRefreshScheduled, this::refreshData);

@@ -108,7 +108,8 @@ public final class BetterFabricConsole implements ModInitializer {
   }
 
   /**
-   * Schedules a refresh of the player and team names used for console suggestions, if the console is running.
+   * Schedules a refresh of the player names, team names, and world spawn used for console suggestions, if the console
+   * is running.
    */
   public void invalidateConsoleCommandData() {
     final @Nullable ConsoleCommandView view = this.consoleCommandView;
