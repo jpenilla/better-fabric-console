@@ -18,11 +18,10 @@ dependencies {
   implementation(libs.fabricLoader)
   implementation(libs.fabricApi)
 
-  annotationProcessor(platform(libs.log4jBom))
-  annotationProcessor(libs.log4jCore)
-
   implementation(libs.bundles.jline)
   include(libs.bundles.jline)
+  implementation(libs.bundles.pearl)
+  include(libs.bundles.pearl)
 
   implementation(libs.adventurePlatformFabric)
 

@@ -11,6 +11,9 @@ dependencyResolutionManagement {
       mavenContent { snapshotsOnly() }
     }
     maven("https://maven.fabricmc.net/")
+    maven("https://repo.papermc.io/repository/maven-public/") {
+      mavenContent { includeGroup("io.papermc.pearl") }
+    }
   }
   repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
 }

@@ -7,8 +7,8 @@ minecraft = "26.4"
 fabric-loader = "0.20.1"
 fabric-api = "0.169.3+26.4"
 
-log4j = "2.26.1"
 jline = "4.7.1"
+pearl = "0.0.1-SNAPSHOT"
 adventure-platform-fabric = "7.3.0"
 configurate-hocon = "4.2.0"
 
@@ -24,13 +24,13 @@ minecraft = { module = "com.mojang:minecraft", version.ref = "minecraft" }
 fabricLoader = { module = "net.fabricmc:fabric-loader", version.ref = "fabric-loader" }
 fabricApi = { module = "net.fabricmc.fabric-api:fabric-api", version.ref = "fabric-api" }
 
-log4jBom = { module = "org.apache.logging.log4j:log4j-bom", version.ref = "log4j" }
-log4jCore = { module = "org.apache.logging.log4j:log4j-core", version.ref = "log4j" }
-
 jline-reader = { module = "org.jline:jline-reader", version.ref = "jline" }
 jline-terminal = { module = "org.jline:jline-terminal", version.ref = "jline" }
 jline-terminal-ffm = { module = "org.jline:jline-terminal-ffm", version.ref = "jline" }
 jline-native = { module = "org.jline:jline-native", version.ref = "jline" }
+
+pearlConsole = { module = "io.papermc.pearl:pearl-console", version.ref = "pearl" }
+pearlConsoleLog4j = { module = "io.papermc.pearl:pearl-console-log4j", version.ref = "pearl" }
 
 adventurePlatformFabric = { module = "net.kyori:adventure-platform-fabric", version.ref = "adventure-platform-fabric" }
 
@@ -38,3 +38,4 @@ configurateHocon = { module = "org.spongepowered:configurate-hocon", version.ref
 
 [bundles]
 jline = ["jline-reader", "jline-terminal", "jline-terminal-ffm", "jline-native"]
+pearl = ["pearlConsole", "pearlConsoleLog4j"]

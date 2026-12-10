@@ -37,23 +37,29 @@ import org.slf4j.Logger;
 import xyz.jpenilla.betterfabricconsole.command.ModCommands;
 import xyz.jpenilla.betterfabricconsole.configuration.Config;
 import xyz.jpenilla.betterfabricconsole.console.ConsoleCommandView;
-import xyz.jpenilla.betterfabricconsole.console.ConsoleState;
-import xyz.jpenilla.betterfabricconsole.console.ConsoleThread;
 import xyz.jpenilla.betterfabricconsole.console.MinecraftCommandCompleter;
 import xyz.jpenilla.betterfabricconsole.console.MinecraftCommandHighlighter;
 import xyz.jpenilla.betterfabricconsole.console.MinecraftConsoleParser;
+import xyz.jpenilla.betterfabricconsole.console.ServerConsole;
 
 @NullMarked
 public final class BetterFabricConsole implements ModInitializer {
   public static final Logger LOGGER = LogUtils.getLogger();
   private static @Nullable BetterFabricConsole INSTANCE;
   private volatile @Nullable ConsoleCommandView consoleCommandView;
+  private volatile @Nullable ServerConsole console;
 
   @Override
   public void onInitialize() {
     INSTANCE = this;
     CommandRegistrationCallback.EVENT.register(ModCommands::register);
     ServerLifecycleEvents.SERVER_STARTING.register(server -> this.initConsoleThread((DedicatedServer) server));
+    ServerLifecycleEvents.SERVER_STOPPING.register(_ -> {
+      final ServerConsole console = this.console;
+      if (console != null) {
+        console.stopping();
+      }
+    });
     // The console command view needs a level to build against, so the first build waits for the server to start.
     ServerLifecycleEvents.SERVER_STARTED.register(server -> {
       final @Nullable ConsoleCommandView view = this.consoleCommandView;
@@ -73,13 +79,19 @@ public final class BetterFabricConsole implements ModInitializer {
   }
 
   private void initConsoleThread(final DedicatedServer server) {
-    final ConsoleState consoleState = BetterFabricConsolePreLaunch.instance().consoleState();
     final ConsoleCommandView view = new ConsoleCommandView(server);
     this.consoleCommandView = view;
-    consoleState.completer().delegateTo(new MinecraftCommandCompleter(view, MinecraftServerAudiences.of(server)));
-    consoleState.highlighter().delegateTo(new MinecraftCommandHighlighter(view, this.config().highlightColors()));
-    consoleState.parser().delegateTo(new MinecraftConsoleParser(view));
-    final ConsoleThread consoleThread = new ConsoleThread(server, consoleState.lineReader());
+    final ServerConsole console = new ServerConsole(
+      server,
+      new MinecraftCommandCompleter(view, MinecraftServerAudiences.of(server)),
+      new MinecraftCommandHighlighter(view, this.config().highlightColors()),
+      new MinecraftConsoleParser(view)
+    );
+    this.console = console;
+    final Thread consoleThread = new Thread(() -> {
+      LOGGER.info("Initialized Better Fabric Console console thread.");
+      console.run();
+    }, "Console thread");
     consoleThread.setDaemon(true);
     consoleThread.setUncaughtExceptionHandler(new DefaultUncaughtExceptionHandler(LOGGER));
     consoleThread.start();

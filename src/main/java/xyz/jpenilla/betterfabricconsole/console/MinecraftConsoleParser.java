@@ -33,6 +33,7 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.commands.SuggestionBox;
 import net.minecraft.commands.suggestions.SuggestionContext;
+import org.jline.reader.CompletingParsedLine;
 import org.jline.reader.ParsedLine;
 import org.jline.reader.Parser;
 import org.jline.reader.SyntaxError;
@@ -100,6 +101,21 @@ public record MinecraftConsoleParser(ConsoleCommandView view) implements Parser 
     return new BrigadierParsedLine(words.get(wordIdx), inWordCursor, wordIdx, words, line, cursor);
   }
 
-  record BrigadierParsedLine(String word, int wordCursor, int wordIndex, List<String> words, String line, int cursor) implements ParsedLine {
+  // Brigadier reads quotes and escapes itself, so completions are inserted as is, and the typed word is the parsed word.
+  record BrigadierParsedLine(String word, int wordCursor, int wordIndex, List<String> words, String line, int cursor) implements CompletingParsedLine {
+    @Override
+    public CharSequence escape(final CharSequence candidate, final boolean complete) {
+      return candidate;
+    }
+
+    @Override
+    public int rawWordCursor() {
+      return this.wordCursor;
+    }
+
+    @Override
+    public int rawWordLength() {
+      return this.word.length();
+    }
   }
 }

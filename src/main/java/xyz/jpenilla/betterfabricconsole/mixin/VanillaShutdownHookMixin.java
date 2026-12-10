@@ -21,28 +21,24 @@
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
  * SOFTWARE.
  */
-package xyz.jpenilla.betterfabricconsole.console;
+package xyz.jpenilla.betterfabricconsole.mixin;
 
-import java.util.List;
-import org.jline.reader.Candidate;
-import org.jline.reader.Completer;
-import org.jline.reader.LineReader;
-import org.jline.reader.ParsedLine;
-import org.jspecify.annotations.NullMarked;
-import org.jspecify.annotations.Nullable;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import io.papermc.pearl.console.log4j.ConsoleShutdown;
+import org.spongepowered.asm.mixin.Mixin;
 
-@NullMarked
-public final class DelegatingCompleter implements Completer {
-  private @Nullable Completer delegate;
-
-  @Override
-  public void complete(final LineReader reader, final ParsedLine line, final List<Candidate> candidates) {
-    if (this.delegate != null) {
-      this.delegate.complete(reader, line, candidates);
+/**
+ * Vanilla's shutdown hook ({@code Main$1}) stops the server; then shut down logging and restore the terminal.
+ */
+@Mixin(targets = "net.minecraft.server.Main$1")
+abstract class VanillaShutdownHookMixin {
+  @WrapMethod(method = "run")
+  private void shutdownLoggingAfterServer(final Operation<Void> original) {
+    try {
+      original.call();
+    } finally {
+      ConsoleShutdown.shutdown();
     }
-  }
-
-  public void delegateTo(final Completer completer) {
-    this.delegate = completer;
   }
 }
