@@ -43,8 +43,6 @@ import xyz.jpenilla.betterfabricconsole.BetterFabricConsole;
  */
 @NullMarked
 public final class ServerConsole {
-  private static final String STOP_COMMAND = "stop";
-
   private final DedicatedServer server;
   private final PearlConsole console;
 
@@ -62,10 +60,10 @@ public final class ServerConsole {
         .reader(builder -> buildReader(builder, completer, highlighter, parser))
         .onInterrupt(line -> {
           if (line.isEmpty()) {
-            this.stopServer();
+            this.server.halt(false);
           }
         })
-        .onEndOfFile(this::stopServer))
+        .onEndOfFile(() -> this.server.halt(false)))
       .build();
   }
 
@@ -88,10 +86,6 @@ public final class ServerConsole {
     if (!line.isEmpty()) {
       this.server.handleConsoleInput(line);
     }
-  }
-
-  private void stopServer() {
-    this.server.handleConsoleInput(STOP_COMMAND);
   }
 
   private static LineReader buildReader(
