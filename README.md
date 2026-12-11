@@ -64,8 +64,8 @@ log-player-executed-commands=true
 
 [Click here](src/main/resources/better-fabric-console-default-log4j2.xml) to see the default `log4j2.xml` configuration.
 
-Better Fabric Console also respects the following system properties to override terminal environment detection:
-- Adventure ANSI properties: https://docs.papermc.io/adventure/serializer/ansi/
+Better Fabric Console uses [pearl](https://github.com/PaperMC/pearl) for its console. Its
+[system properties](https://github.com/PaperMC/pearl#system-properties) can override terminal and color detection.
 
 Changes require a server restart.
 
