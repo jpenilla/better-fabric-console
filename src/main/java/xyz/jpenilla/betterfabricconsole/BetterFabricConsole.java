@@ -67,13 +67,7 @@ public final class BetterFabricConsole implements ModInitializer {
         view.build();
       }
     });
-    // The server's command tree is replaced on reload; rebuild right away.
-    ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resourceManager, success) -> {
-      final @Nullable ConsoleCommandView view = this.consoleCommandView;
-      if (view != null) {
-        view.rebuildTreeSoon();
-      }
-    });
+    ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resourceManager, success) -> this.invalidateConsoleCommandTree());
     ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> this.invalidateConsoleCommandData());
     ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> this.invalidateConsoleCommandData());
   }

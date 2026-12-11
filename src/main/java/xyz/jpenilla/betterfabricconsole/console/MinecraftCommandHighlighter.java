@@ -57,6 +57,10 @@ public final class MinecraftCommandHighlighter implements Highlighter {
 
   @Override
   public AttributedString highlight(final LineReader reader, final String buffer) {
+    if (buffer.isEmpty()) {
+      // The prompt is redrawn for every log line; don't let that trigger a lazy tree rebuild when nothing is typed.
+      return AttributedString.EMPTY;
+    }
     final ConsoleCommandView.@Nullable Tree tree = this.view.tree();
     if (tree == null) {
       // Server still starting

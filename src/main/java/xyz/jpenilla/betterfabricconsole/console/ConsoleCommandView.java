@@ -58,9 +58,9 @@ import xyz.jpenilla.betterfabricconsole.mixin.CommandBoxAccessor;
  * server thread for suggestions that need it, like a client does.</p>
  *
  * <p>Like a client, the tree and the data used for suggestions (players, teams, world spawn) are synced separately. The
- * tree is rebuilt when the server's tree is replaced ({@link #rebuildTreeSoon()}), and lazily when it may have changed
- * ({@link #invalidateTree()}); the data is refreshed when players, teams, or the world spawn change
- * ({@link #invalidateData()}).</p>
+ * tree is rebuilt lazily, the next time the console uses it after it may have changed ({@link #invalidateTree()}), since
+ * that can happen often (commands being sent to players). The data is refreshed soon after players, teams, or the world
+ * spawn change ({@link #invalidateData()}), since completion reads it right away.</p>
  */
 @NullMarked
 public final class ConsoleCommandView {
@@ -128,7 +128,7 @@ public final class ConsoleCommandView {
   /**
    * Schedules a rebuild of the tree on the server thread. Multiple calls before it runs are coalesced.
    */
-  public void rebuildTreeSoon() {
+  private void rebuildTreeSoon() {
     this.scheduleOnce(this.treeRebuildScheduled, this::rebuildTree);
   }
 
@@ -159,15 +159,15 @@ public final class ConsoleCommandView {
   }
 
   private void rebuildTree() {
-    // Cleared first, so an invalidation during the rebuild marks the new tree stale again.
-    this.treeStale = false;
-    if (this.data == null) {
-      this.refreshData();
-    }
     final long start = System.nanoTime();
     final @Nullable ConsoleSuggestionContext serverContext = ConsoleSuggestionContext.create(this.server);
     if (serverContext == null) {
-      return;
+      return; // stays stale, so it is retried on next use
+    }
+    // Cleared before building, so an invalidation during the rebuild marks the new tree stale again.
+    this.treeStale = false;
+    if (this.data == null) {
+      this.refreshData();
     }
 
     @SuppressWarnings("unchecked")
