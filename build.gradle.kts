@@ -11,7 +11,7 @@ plugins {
   alias(libs.plugins.resourceFactoryFabricConvention)
 }
 
-val minecraftVersion = libs.versions.minecraft.get()
+val supportedMinecraftVersions = providers.gradleProperty("supported_minecraft_versions").get().split(',')
 
 dependencies {
   minecraft(libs.minecraft)
@@ -54,7 +54,7 @@ fabricModJson {
   mixin("better-fabric-console.mixins.json")
   depends("fabricloader", ">=${libs.versions.fabric.loader.get()}")
   depends("fabric-api", "*")
-  depends("minecraft", ">=$minecraftVersion")
+  depends("minecraft", "~26.4")
   depends("adventure-platform-fabric", "*")
   breaks("better_log4j_config", "*")
   breaks("jline4mcdsrv", "*")
@@ -63,7 +63,6 @@ fabricModJson {
 tasks {
   jar {
     from("LICENSE")
-    archiveFileName.set("${project.name}-mc$minecraftVersion-${project.version}.jar")
   }
 }
 
@@ -73,7 +72,7 @@ publishMods.modrinth {
   file = tasks.jar.flatMap { it.archiveFile }
   changelog = providers.environmentVariable("RELEASE_NOTES")
   accessToken = providers.environmentVariable("MODRINTH_TOKEN")
-  minecraftVersions.add(minecraftVersion)
+  minecraftVersions.addAll(supportedMinecraftVersions)
   modLoaders.add("fabric")
   environment = ModrinthEnvironment.DEDICATED_SERVER_ONLY
   requires("fabric-api")
