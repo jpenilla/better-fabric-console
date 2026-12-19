@@ -14,6 +14,9 @@ jobs:
     secrets: inherit
     with:
       modrinth-publish: true
-      artifacts-path: 'build/libs/better-fabric-console-mc*.jar'
+      artifacts-path: |
+        build/libs/better-fabric-console-*.jar
+        !build/libs/*-sources.jar
+        !build/libs/*-javadoc.jar
       loom: true
       jdk-version: 25
