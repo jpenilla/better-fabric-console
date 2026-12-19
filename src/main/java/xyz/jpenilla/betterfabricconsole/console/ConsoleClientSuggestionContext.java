@@ -62,22 +62,19 @@ public final class ConsoleClientSuggestionContext implements SuggestionContext {
   private final PermissionContext permissionContext;
   private final FeatureFlagSet enabledFeatures;
   private final HolderLookup.Provider holderLookups;
-  private final Set<ResourceKey<Level>> levels;
 
   ConsoleClientSuggestionContext(
     final ConsoleCommandView view,
     final PermissionSet permissions,
     final PermissionContext permissionContext,
     final FeatureFlagSet enabledFeatures,
-    final HolderLookup.Provider holderLookups,
-    final Set<ResourceKey<Level>> levels
+    final HolderLookup.Provider holderLookups
   ) {
     this.view = view;
     this.permissions = permissions;
     this.permissionContext = permissionContext;
     this.enabledFeatures = enabledFeatures;
     this.holderLookups = holderLookups;
-    this.levels = levels;
   }
 
   @Override
@@ -126,7 +123,7 @@ public final class ConsoleClientSuggestionContext implements SuggestionContext {
 
   @Override
   public Set<ResourceKey<Level>> levels() {
-    return this.levels;
+    return this.view.data().levels();
   }
 
   @Override

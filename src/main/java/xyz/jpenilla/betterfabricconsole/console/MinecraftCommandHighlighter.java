@@ -61,12 +61,12 @@ public final class MinecraftCommandHighlighter implements Highlighter {
       // The prompt is redrawn for every log line; don't let that trigger a lazy tree rebuild when nothing is typed.
       return AttributedString.EMPTY;
     }
-    final ConsoleCommandView.@Nullable Tree tree = this.view.tree();
+    final ConsoleCommandView.Tree tree = this.view.tree();
     if (tree == null) {
       // Server still starting
       return new AttributedString(buffer);
     }
-    final @Nullable CachedHighlight cached = this.cache;
+    final CachedHighlight cached = this.cache;
     if (cached != null && cached.tree() == tree && cached.buffer().equals(buffer)) {
       return cached.highlighted();
     }

@@ -41,6 +41,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.SuggestionBox;
 import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.network.protocol.game.ClientboundCommandsPacket;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
@@ -57,10 +58,11 @@ import xyz.jpenilla.betterfabricconsole.mixin.CommandBoxAccessor;
  * The console thread then parses, highlights, and completes against that immutable snapshot, only going back to the
  * server thread for suggestions that need it, like a client does.</p>
  *
- * <p>Like a client, the tree and the data used for suggestions (players, teams, world spawn) are synced separately. The
- * tree is rebuilt lazily, the next time the console uses it after it may have changed ({@link #invalidateTree()}), since
- * that can happen often (commands being sent to players). The data is refreshed soon after players, teams, or the world
- * spawn change ({@link #invalidateData()}), since completion reads it right away.</p>
+ * <p>Like a client, the tree and the data used for suggestions (players, teams, levels, world spawn) are synced
+ * separately. The tree is rebuilt lazily, the next time the console uses it after it may have changed
+ * ({@link #invalidateTree()}), since that can happen often (commands being sent to players). The data is refreshed soon
+ * after players, teams, levels, or the world spawn change ({@link #invalidateData()}), since completion reads it right
+ * away.</p>
  */
 @NullMarked
 public final class ConsoleCommandView {
@@ -113,7 +115,7 @@ public final class ConsoleCommandView {
    * @return parse result, or {@code null} if no tree is available yet
    */
   public SuggestionBox.@Nullable Result parse(final StringReader reader) {
-    final @Nullable Tree tree = this.tree();
+    final Tree tree = this.tree();
     return tree == null ? null : tree.parse(reader);
   }
 
@@ -133,8 +135,8 @@ public final class ConsoleCommandView {
   }
 
   /**
-   * Schedules a refresh of player names, team names, and world spawn on the server thread. Multiple calls before it
-   * runs are coalesced.
+   * Schedules a refresh of player names, team names, levels, and world spawn on the server thread. Multiple calls
+   * before it runs are coalesced.
    */
   public void invalidateData() {
     this.scheduleOnce(this.dataRefreshScheduled, this::refreshData);
@@ -160,7 +162,7 @@ public final class ConsoleCommandView {
 
   private void rebuildTree() {
     final long start = System.nanoTime();
-    final @Nullable ConsoleSuggestionContext serverContext = ConsoleSuggestionContext.create(this.server);
+    final ConsoleSuggestionContext serverContext = ConsoleSuggestionContext.create(this.server);
     if (serverContext == null) {
       return; // stays stale, so it is retried on next use
     }
@@ -184,21 +186,21 @@ public final class ConsoleCommandView {
       serverContext.permissions(),
       serverContext.getPermissionContext(),
       serverContext.enabledFeatures(),
-      serverContext.holderLookups(),
-      Set.copyOf(this.server.levelKeys())
+      serverContext.holderLookups()
     );
     this.tree = new Tree(box, clientContext);
     BetterFabricConsole.LOGGER.debug("Rebuilt console command tree in {}ms", (System.nanoTime() - start) / 1_000_000.0);
   }
 
   private void refreshData() {
-    final @Nullable CommandSourceStack source = this.server.createCommandSourceStack();
+    final CommandSourceStack source = this.server.createCommandSourceStack();
     if (source == null) {
       return;
     }
     this.data = new Data(
       List.of(this.server.getPlayerNames()),
       List.copyOf(this.server.getScoreboard().getTeamNames()),
+      Set.copyOf(this.server.levelKeys()),
       source.getLevel(),
       source.getPosition()
     );
@@ -217,7 +219,7 @@ public final class ConsoleCommandView {
       if (reader.canRead() && reader.peek() == '/') {
         reader.skip();
       }
-      final SuggestionBox.@Nullable Result result = ConsoleSuggestionContext.parse(this.server, reader);
+      final SuggestionBox.Result result = ConsoleSuggestionContext.parse(this.server, reader);
       return result == null ? Suggestions.empty() : result.computeSuggestions();
     }).thenCompose(Function.identity());
   }
@@ -262,9 +264,16 @@ public final class ConsoleCommandView {
    *
    * @param onlinePlayerNames online player names
    * @param teams             team names
+   * @param levels            level keys
    * @param level             the console source's level (the world spawn's level)
    * @param position          the console source's position (the world spawn)
    */
-  record Data(List<String> onlinePlayerNames, List<String> teams, Level level, Vec3 position) {
+  record Data(
+    List<String> onlinePlayerNames,
+    List<String> teams,
+    Set<ResourceKey<Level>> levels,
+    Level level,
+    Vec3 position
+  ) {
   }
 }

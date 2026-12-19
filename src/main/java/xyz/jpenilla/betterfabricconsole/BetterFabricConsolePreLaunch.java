@@ -159,7 +159,7 @@ public final class BetterFabricConsolePreLaunch implements PreLaunchEntrypoint {
       (Map<String, List<PluginType<?>>>) decodeCacheFiles.invoke(registry, loader);
     final Map<String, List<PluginType<?>>> pluginsByCategory = registry.loadFromMainClassLoader();
     newPlugins.forEach((category, discoveredPlugins) -> {
-      final List<PluginType<?>> forCategory = pluginsByCategory.computeIfAbsent(category, c -> discoveredPlugins);
+      final List<PluginType<?>> forCategory = pluginsByCategory.computeIfAbsent(category, _ -> discoveredPlugins);
 
       if (forCategory == discoveredPlugins) {
         return;

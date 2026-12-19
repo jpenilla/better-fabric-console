@@ -79,7 +79,7 @@ public final class ConsoleSuggestionContext implements SuggestionContext {
    * @return context, or {@code null} if the server cannot create a command source yet (no level loaded)
    */
   public static @Nullable ConsoleSuggestionContext create(final MinecraftServer server) {
-    final @Nullable CommandSourceStack source = server.createCommandSourceStack();
+    final CommandSourceStack source = server.createCommandSourceStack();
     if (source == null) {
       return null;
     }
@@ -94,7 +94,7 @@ public final class ConsoleSuggestionContext implements SuggestionContext {
    * @return parse result, or {@code null} if the server cannot create a command source yet (no level loaded)
    */
   public static SuggestionBox.@Nullable Result parse(final MinecraftServer server, final StringReader reader) {
-    final @Nullable ConsoleSuggestionContext context = create(server);
+    final ConsoleSuggestionContext context = create(server);
     if (context == null) {
       return null;
     }

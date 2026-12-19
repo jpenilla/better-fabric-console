@@ -60,12 +60,12 @@ public record MinecraftCommandCompleter(ConsoleCommandView view, MinecraftServer
   @Override
   public void complete(final LineReader reader, final ParsedLine line, final List<Candidate> candidates) {
     final StringReader stringReader = Util.prepareStringReader(line.line());
-    final SuggestionBox.@Nullable Result result = this.view.parse(stringReader);
+    final SuggestionBox.Result result = this.view.parse(stringReader);
     if (result == null) {
       return;
     }
     final ParseResults<SuggestionContext> results = result.parseResults();
-    final @Nullable Suggestions suggestions = awaitSuggestions(result.computeSuggestions(line.cursor()));
+    final Suggestions suggestions = awaitSuggestions(result.computeSuggestions(line.cursor()));
     if (suggestions == null) {
       return;
     }
@@ -88,11 +88,11 @@ public record MinecraftCommandCompleter(ConsoleCommandView view, MinecraftServer
   private static @Nullable Suggestions awaitSuggestions(final CompletableFuture<Suggestions> future) {
     try {
       return future.get(COMPLETION_TIMEOUT_SECONDS, TimeUnit.SECONDS);
-    } catch (final TimeoutException e) {
+    } catch (final TimeoutException _) {
       future.cancel(false);
       BetterFabricConsole.LOGGER.warn("Timed out computing command completions after {} seconds", COMPLETION_TIMEOUT_SECONDS);
       return null;
-    } catch (final InterruptedException e) {
+    } catch (final InterruptedException _) {
       Thread.currentThread().interrupt();
       return null;
     } catch (final ExecutionException e) {
@@ -109,7 +109,7 @@ public record MinecraftCommandCompleter(ConsoleCommandView view, MinecraftServer
   }
 
   private Candidate toCandidate(final String suggestionText, final Message descriptionMessage) {
-    final @Nullable String description = Optional.ofNullable(descriptionMessage)
+    final String description = Optional.ofNullable(descriptionMessage)
       .map(tooltip -> {
         final Component tooltipComponent = ComponentUtils.fromMessage(tooltip);
         return tooltipComponent.equals(Component.empty()) ? null : this.audiences.asAdventure(tooltipComponent);

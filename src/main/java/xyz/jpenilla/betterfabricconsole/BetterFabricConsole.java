@@ -26,6 +26,7 @@ package xyz.jpenilla.betterfabricconsole;
 import com.mojang.logging.LogUtils;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLevelEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.kyori.adventure.platform.modcommon.MinecraftServerAudiences;
@@ -62,14 +63,16 @@ public final class BetterFabricConsole implements ModInitializer {
     });
     // The console command view needs a level to build against, so the first build waits for the server to start.
     ServerLifecycleEvents.SERVER_STARTED.register(server -> {
-      final @Nullable ConsoleCommandView view = this.consoleCommandView;
+      final ConsoleCommandView view = this.consoleCommandView;
       if (view != null) {
         view.build();
       }
     });
-    ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resourceManager, success) -> this.invalidateConsoleCommandTree());
-    ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> this.invalidateConsoleCommandData());
-    ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> this.invalidateConsoleCommandData());
+    ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((_, _, _) -> this.invalidateConsoleCommandTree());
+    ServerPlayConnectionEvents.JOIN.register((_, _, _) -> this.invalidateConsoleCommandData());
+    ServerPlayConnectionEvents.DISCONNECT.register((_, _) -> this.invalidateConsoleCommandData());
+    ServerLevelEvents.LOAD.register((_, _) -> this.invalidateConsoleCommandData());
+    ServerLevelEvents.UNLOAD.register((_, _) -> this.invalidateConsoleCommandData());
   }
 
   private void initConsoleThread(final DedicatedServer server) {
@@ -95,18 +98,18 @@ public final class BetterFabricConsole implements ModInitializer {
    * Marks the console's command tree as possibly out of date, if the console is running. It is rebuilt lazily.
    */
   public void invalidateConsoleCommandTree() {
-    final @Nullable ConsoleCommandView view = this.consoleCommandView;
+    final ConsoleCommandView view = this.consoleCommandView;
     if (view != null) {
       view.invalidateTree();
     }
   }
 
   /**
-   * Schedules a refresh of the player names, team names, and world spawn used for console suggestions, if the console
-   * is running.
+   * Schedules a refresh of the player names, team names, levels, and world spawn used for console suggestions, if the
+   * console is running.
    */
   public void invalidateConsoleCommandData() {
-    final @Nullable ConsoleCommandView view = this.consoleCommandView;
+    final ConsoleCommandView view = this.consoleCommandView;
     if (view != null) {
       view.invalidateData();
     }

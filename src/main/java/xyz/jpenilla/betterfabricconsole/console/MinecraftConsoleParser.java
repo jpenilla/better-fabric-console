@@ -39,7 +39,6 @@ import org.jline.reader.Parser;
 import org.jline.reader.SyntaxError;
 import org.jline.reader.impl.DefaultParser;
 import org.jspecify.annotations.NullMarked;
-import org.jspecify.annotations.Nullable;
 
 @NullMarked
 public record MinecraftConsoleParser(ConsoleCommandView view) implements Parser {
@@ -47,7 +46,7 @@ public record MinecraftConsoleParser(ConsoleCommandView view) implements Parser 
 
   @Override
   public ParsedLine parse(final String line, final int cursor, final ParseContext context) throws SyntaxError {
-    final SuggestionBox.@Nullable Result result = this.view.parse(new StringReader(line));
+    final SuggestionBox.Result result = this.view.parse(new StringReader(line));
     if (result == null) {
       return FALLBACK_PARSER.parse(line, cursor, context);
     }
